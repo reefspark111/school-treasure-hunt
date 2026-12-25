@@ -22,6 +22,9 @@ const TEXT_PUZZLE_VERSIONS = {
 };
 const TEXT_PUZZLE_IDS = Object.keys(TEXT_PUZZLE_VERSIONS).map(Number);
 const HINT_RECORD_KEY = "schoolTreasureHintRecord_v1";
+// 謎解き1～3の正解判定API。Cloudflare Workerを公開した後、発行されたURLに置き換えてください。
+// 例：https://treasure-answer-checker.<your-subdomain>.workers.dev/check
+const ANSWER_CHECK_API_URL = "";
 const app = document.getElementById("app");
 
 // ===== 全データの初期化（この更新版を最初に開いたときだけ実行） =====
@@ -66,26 +69,21 @@ const PUZZLES = [
     subQuestions: [
       {
         question: "",
-        answer: "ノレール",
-        acceptedAnswers: ["ノレール", "ルーノレ"],
+        answerLength: 4,
         image: "images/puzzle1-question1.webp",
         hints: ["スマホの画面", "2文字使ってある文字をもう一度作ろう"]
       },
       {
         question: "",
-        answer: "クロック",
+        answerLength: 4,
         image: "images/puzzle1-question2.webp",
         counterKana: "ク",
         hint: "画面を隅々まで見よう"
       },
       {
         question: "",
-        answerLayout: {
-          leftTop: "ウ",
-          leftBottom: "モ",
-          middle: "ハ",
-          right: "イ"
-        },
+        // 正しい配置はWorker側で判定し、ここには枠の配置情報だけを残します。
+        answerLayout: true,
         image: "images/puzzle1-question3.webp",
         hint: "二文字を使って漢字を作ろう"
       }
@@ -97,18 +95,15 @@ const PUZZLES = [
     subQuestions: [
       {
         question: "このページのどこかに答えが隠れています。",
-        answers: ["たから", "タカラ"],
         hiddenCenterText: "たから", // 白文字でページの真ん中に表示されます。
         hint: "今も堂々と表示されているのにあなたが気づけていないだけです"
       },
       {
         question: "このページのどこかに答えが隠れています。",
-        answers: ["sekai"],
         hint: "ハイフンで区切られた部分の最後に注目してみよう。"
       },
       {
         question: "答えを入力せよ",
-        answers: ["答え"],
         hint: "なにも隠れてない"
       }
     ]
@@ -121,19 +116,16 @@ const PUZZLES = [
         question: "",
         image: "images/puzzle3-question1.webp",
         imageAlt: "謎解き3 第1問の問題画像",
-        answers: ["テニスコート"],
         hint: "64分の1に分ける"
       },
       {
         question: "",
         image: "images/puzzle3-question2.webp",
         imageAlt: "謎解き3 第2問の問題画像",
-        answers: ["職員室"],
         hint: "1つめの数字は棟を示している"
       },
       {
         question: "中学棟の上にあるソーラーパネルのマス目はいくつか",
-        answers: ["80"],
         hint: "文明の利器を頼ろう"
       }
     ]
@@ -145,7 +137,7 @@ const PUZZLES = [
       {
         question: "正しい答えを入力せよ",
         answers: ["meidaifu"],
-        hint: "ズルをしよう 追記　謎解き2-3とは違うよ"
+        hint: "ズルをしよう"
       }
     ]
   }
@@ -364,6 +356,31 @@ function normalizeAnswer(value) {
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[\s　。、・,.]/g, "");
+}
+
+// 謎解き1～3の正解判定をCloudflare Workersに依頼します。
+// API URLが未設定の場合は、端末内の答えで代用せず、設定不足として扱います。
+async function checkServerAnswer(puzzleId, questionNumber, answer) {
+  if (!ANSWER_CHECK_API_URL || !/^https:\/\//i.test(ANSWER_CHECK_API_URL)) {
+    throw new Error("ANSWER_CHECK_API_URLが設定されていません。");
+  }
+
+  const response = await fetch(ANSWER_CHECK_API_URL, {
+    method: "POST",
+    mode: "cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ puzzleId, questionNumber, answer })
+  });
+
+  if (!response.ok) {
+    throw new Error(`正解判定サーバーからHTTP ${response.status}が返されました。`);
+  }
+
+  const result = await response.json();
+  if (!result || typeof result.correct !== "boolean") {
+    throw new Error("正解判定サーバーの応答形式が正しくありません。");
+  }
+  return result.correct;
 }
 
 function escapeHTML(value) {
@@ -691,32 +708,51 @@ function attachTextPuzzleEvents(puzzle) {
   if (!current) return;
 
   const form = document.getElementById("answer-form");
+  const input = document.getElementById("answer-input");
+  const feedback = document.getElementById("answer-feedback");
+  const submitButton = form.querySelector('button[type="submit"]');
   setupHintToggle(document.getElementById("hint-toggle"), document.getElementById("puzzle-hint"), `${id}-${step}`);
 
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", async event => {
     event.preventDefault();
-    const input = document.getElementById("answer-input");
-    const feedback = document.getElementById("answer-feedback");
+    if (submitButton.disabled) return;
+
     const answer = normalizeAnswer(input.value);
-    const accepted = current.answers.some(correct => normalizeAnswer(correct) === answer);
+    submitButton.disabled = true;
+    feedback.textContent = "答えを確認しています。";
+    feedback.className = "feedback";
 
-    if (!accepted) {
-      feedback.textContent = "もう一度考えてみよう";
+    try {
+      // 謎解き4だけは従来どおりブラウザ内で判定します。
+      // 謎解き2・3は正解をJavaScriptに置かず、Worker側で判定します。
+      const accepted = id === 4
+        ? current.answers.some(correct => normalizeAnswer(correct) === answer)
+        : await checkServerAnswer(id, step + 1, answer);
+
+      if (!accepted) {
+        feedback.textContent = "もう一度考えてみよう";
+        feedback.className = "feedback bad";
+        input.focus();
+        submitButton.disabled = false;
+        return;
+      }
+
+      if (total === 1) {
+        // 小問が1つだけなら、クリア画面を挟まずに課題をクリアします。
+        removeTextPuzzleNumber(id, "Progress");
+        clearTask(id);
+        return;
+      }
+
+      saveTextPuzzleNumber(id, "Progress", step + 1);
+      saveTextPuzzleNumber(id, "PendingClear", step + 1);
+      renderTask(id);
+    } catch (error) {
+      console.error("正解判定に失敗しました。", error);
+      feedback.textContent = "正解を確認できませんでした。通信状態を確認して、もう一度試してください。";
       feedback.className = "feedback bad";
-      input.focus();
-      return;
+      submitButton.disabled = false;
     }
-
-    if (total === 1) {
-      // 小問が1つだけなら、クリア画面を挟まずに課題をクリアします。
-      removeTextPuzzleNumber(id, "Progress");
-      clearTask(id);
-      return;
-    }
-
-    saveTextPuzzleNumber(id, "Progress", step + 1);
-    saveTextPuzzleNumber(id, "PendingClear", step + 1);
-    renderTask(id);
   });
 }
 
@@ -1015,13 +1051,22 @@ function attachKanaPuzzleEvents(puzzle) {
       });
     });
 
-    submit.addEventListener("click", () => {
-      if (selected.length !== positions.length) return;
-      const correct = positions.every((position, index) => selected[index] === current.answerLayout[position]);
-      if (correct) {
-        markStepCorrect();
-      } else {
-        showFeedback("文字の順番を見直してください。", true);
+    submit.addEventListener("click", async () => {
+      if (selected.length !== positions.length || submit.disabled) return;
+      submit.disabled = true;
+      showFeedback("答えを確認しています。");
+      try {
+        const correct = await checkServerAnswer(1, step + 1, selected.join(""));
+        if (correct) {
+          markStepCorrect();
+        } else {
+          showFeedback("文字の順番を見直してください。", true);
+          submit.disabled = false;
+        }
+      } catch (error) {
+        console.error("正解判定に失敗しました。", error);
+        showFeedback("正解を確認できませんでした。通信状態を確認して、もう一度試してください。", true);
+        submit.disabled = false;
       }
     });
 
@@ -1029,31 +1074,32 @@ function attachKanaPuzzleEvents(puzzle) {
     return;
   }
 
-  // 通常の順番入力式。特別なカウンター文字は別枠の文字として扱います。
+  // 通常の順番入力式。正解の文字列はWorker側に置き、画面側には文字数だけを残します。
+  const answerLength = Number(current.answerLength);
   let selected = [];
 
   function updateSelection() {
-    slots.innerHTML = Array.from({ length: current.answer.length }, (_, index) => {
+    slots.innerHTML = Array.from({ length: answerLength }, (_, index) => {
       const character = selected[index]?.character || "";
       return `<button class="kana-slot ${character ? "is-filled" : ""}" type="button" data-slot="${index}" aria-label="${index + 1}文字目${character ? ` ${character}` : " 空欄"}">${character || "　"}</button>`;
     }).join("");
 
     keyboard.querySelectorAll("[data-kana]").forEach(button => {
       const used = selected.some(item => item.source === "keyboard" && item.character === button.dataset.kana);
-      button.disabled = used || selected.length >= current.answer.length;
+      button.disabled = used || selected.length >= answerLength;
       button.classList.toggle("is-used", used);
     });
 
     if (specialCounterKana) {
       const usedSpecial = selected.some(item => item.source === "counter");
-      specialCounterKana.disabled = usedSpecial || selected.length >= current.answer.length;
+      specialCounterKana.disabled = usedSpecial || selected.length >= answerLength;
       specialCounterKana.classList.toggle("is-used", usedSpecial);
     }
-    submit.disabled = selected.length !== current.answer.length;
+    submit.disabled = selected.length !== answerLength;
   }
 
   function addSelection(character, source) {
-    if (selected.length >= current.answer.length) return;
+    if (selected.length >= answerLength) return;
     if (source === "keyboard" && selected.some(item => item.source === "keyboard" && item.character === character)) return;
     if (source === "counter" && selected.some(item => item.source === "counter")) return;
     selected.push({ character, source });
@@ -1096,13 +1142,22 @@ function attachKanaPuzzleEvents(puzzle) {
     });
   });
 
-  submit.addEventListener("click", () => {
-    if (selected.length !== current.answer.length) return;
-    const acceptedAnswers = current.acceptedAnswers || [current.answer];
-    if (acceptedAnswers.includes(selected.map(item => item.character).join(""))) {
-      markStepCorrect();
-    } else {
-      showFeedback("答えが違います。文字を選び直してください。", true);
+  submit.addEventListener("click", async () => {
+    if (selected.length !== answerLength || submit.disabled) return;
+    submit.disabled = true;
+    showFeedback("答えを確認しています。");
+    try {
+      const correct = await checkServerAnswer(1, step + 1, selected.map(item => item.character).join(""));
+      if (correct) {
+        markStepCorrect();
+      } else {
+        showFeedback("答えが違います。文字を選び直してください。", true);
+        submit.disabled = false;
+      }
+    } catch (error) {
+      console.error("正解判定に失敗しました。", error);
+      showFeedback("正解を確認できませんでした。通信状態を確認して、もう一度試してください。", true);
+      submit.disabled = false;
     }
   });
 
