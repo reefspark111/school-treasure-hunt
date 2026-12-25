@@ -561,7 +561,7 @@ function renderTaskCard(task) {
 }
 
 function getTaskIdFromUrl() {
-  const match = location.hash.match(/^#task-(\\d+)$/);
+  const match = location.hash.match(/^#task-([0-9]+)$/);
   if (!match) return null;
   const id = Number(match[1]);
   return Number.isInteger(id) && TASKS.some(task => task.id === id) ? id : null;
@@ -1338,14 +1338,31 @@ function resetProgress() {
   goHome();
 }
 
-// 初回表示時の履歴を設定します。クリアページの状態とURLは再読み込み後も維持します。
+// 初回表示時にURLと履歴stateを同期します。
+// #task-2 で直接開いた場合や、スマートフォンで再読み込みした場合も課題を維持します。
 try {
+  const clue = "?2kome-kotae-sekai";
   if (isClearPage) {
-    if (!history.state || !history.state.clear) {
-      history.replaceState({ clear: true }, "", `${location.pathname}${location.search}#clear`);
-    }
-  } else if (history.state == null || !("task" in history.state) && !("clear" in history.state)) {
-    history.replaceState({ task: null }, "", location.pathname + location.search);
+    const state = history.state && typeof history.state === "object"
+      ? { ...history.state, clear: true }
+      : { clear: true };
+    const query = location.search === clue ? "" : location.search;
+    history.replaceState(state, "", `${location.pathname}${query}#clear`);
+  } else if (currentTaskId !== null) {
+    const showClue = currentTaskId === 2
+      && loadTextPuzzleNumber(2, "Progress") === 1
+      && loadTextPuzzleNumber(2, "PendingClear") === 0;
+    const query = showClue ? clue : (location.search === clue ? "" : location.search);
+    const state = history.state && typeof history.state === "object"
+      ? { ...history.state, task: currentTaskId }
+      : { task: currentTaskId };
+    history.replaceState(state, "", `${location.pathname}${query}#task-${currentTaskId}`);
+  } else {
+    const query = location.search === clue ? "" : location.search;
+    const state = history.state && typeof history.state === "object"
+      ? { ...history.state, task: null }
+      : { task: null };
+    history.replaceState(state, "", `${location.pathname}${query}`);
   }
 } catch (error) {
   console.warn("履歴を初期化できませんでした。", error);
