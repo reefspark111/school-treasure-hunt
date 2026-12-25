@@ -136,7 +136,7 @@ const PUZZLES = [
       {
         question: "正しい答えを入力せよ",
         answers: ["meidaifu"],
-        hint: "ズルをしよう　script.js"
+        hint: "ズルをしよう　Script.js"
       }
     ]
   }
