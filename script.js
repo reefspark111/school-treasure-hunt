@@ -366,6 +366,7 @@ function allTasksCleared() {
 function openClearPage() {
   if (!allTasksCleared()) return;
   currentTaskId = null;
+  setPuzzle2SecondQuestionUrl();
   isClearPage = true;
   try {
     history.pushState({ clear: true }, "", `${location.pathname}${location.search}#clear`);
@@ -559,16 +560,30 @@ function renderTaskCard(task) {
     </button>`;
 }
 
+function getTaskIdFromUrl() {
+  const match = location.hash.match(/^#task-(\\d+)$/);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isInteger(id) && TASKS.some(task => task.id === id) ? id : null;
+}
+
 function getInitialTaskId() {
   const saved = history.state && history.state.task;
-  return Number.isInteger(saved) && TASKS.some(task => task.id === saved) ? saved : null;
+  if (Number.isInteger(saved) && TASKS.some(task => task.id === saved)) return saved;
+  // スマートフォンで再読み込みされた場合など、履歴stateがないときはURLのhashから復元します。
+  return getTaskIdFromUrl();
 }
 
 function openTask(id) {
   isClearPage = false;
   currentTaskId = id;
   try {
-    history.pushState({ task: id }, "", `#task-${id}`);
+    // 課題を切り替えるときは古い検索文字列を引き継がず、謎解き2の第2問だけに付けます。
+    const showClue = id === 2
+      && loadTextPuzzleNumber(2, "Progress") === 1
+      && loadTextPuzzleNumber(2, "PendingClear") === 0;
+    const query = showClue ? "?2kome-kotae-sekai" : "";
+    history.pushState({ task: id }, "", location.pathname + query + "#task-" + id);
   } catch (error) {
     console.warn("履歴を追加できませんでした。", error);
   }
@@ -577,11 +592,25 @@ function openTask(id) {
 }
 
 // 謎解き2の第2問を表示している間だけ、URLに答えの手掛かりを含めます。
-function setPuzzle2SecondQuestionUrl(isSecondQuestion) {
-  if (currentTaskId !== 2 || !history.state || history.state.task !== 2) return;
+// 履歴stateの有無ではなく、保存された小問の進行状況から表示状態を判断します。
+function setPuzzle2SecondQuestionUrl() {
+  const clue = "?2kome-kotae-sekai";
   try {
-    const query = isSecondQuestion ? "?2kome-kotae-sekai" : "";
-    history.replaceState(history.state, "", `${location.pathname}${query}#task-2`);
+    if (currentTaskId === 2) {
+      const showClue = loadTextPuzzleNumber(2, "Progress") === 1
+        && loadTextPuzzleNumber(2, "PendingClear") === 0;
+      const query = showClue ? clue : "";
+      const nextState = history.state && typeof history.state === "object"
+        ? { ...history.state, task: 2 }
+        : { task: 2 };
+      history.replaceState(nextState, "", location.pathname + query + "#task-2");
+      return;
+    }
+
+    // 別の課題・一覧・クリア画面では謎解き2専用の検索文字列を残しません。
+    if (location.search === clue) {
+      history.replaceState(history.state, "", location.pathname + location.hash);
+    }
   } catch (error) {
     console.warn("URLを更新できませんでした。", error);
   }
@@ -599,19 +628,28 @@ function goHome() {
     render();
     return;
   }
-  // 課題画面なら履歴を1つ戻す（popstate で一覧を描画）。それ以外は直接一覧を描画する。
+  // 課題画面なら履歴を1つ戻します。履歴stateがない直リンクの場合はURLを一覧用に整えます。
   if (history.state && history.state.task != null) {
     history.back();
     return;
   }
   currentTaskId = null;
+  try {
+    const query = location.search === "?2kome-kotae-sekai" ? "" : location.search;
+    history.replaceState({ task: null }, "", location.pathname + query);
+  } catch (error) {
+    console.warn("課題一覧のURLを更新できませんでした。", error);
+  }
   render();
 }
 
 window.addEventListener("popstate", event => {
-  isClearPage = Boolean(event.state && event.state.clear) && allTasksCleared();
+  isClearPage = Boolean((event.state && event.state.clear) || location.hash === "#clear") && allTasksCleared();
   const saved = event.state && event.state.task;
-  currentTaskId = isClearPage ? null : (Number.isInteger(saved) && getTask(saved) ? saved : null);
+  const fromUrl = getTaskIdFromUrl();
+  currentTaskId = isClearPage
+    ? null
+    : (Number.isInteger(saved) && getTask(saved) ? saved : fromUrl);
   window.scrollTo(0, 0);
   render();
 });
@@ -624,6 +662,7 @@ function renderTask(id) {
     return;
   }
 
+  setPuzzle2SecondQuestionUrl();
   const done = isCleared(id);
   const isPuzzle = task.kind === "puzzle";
   const badge = isPuzzle ? "謎解き" : "ミニゲーム";
@@ -764,11 +803,11 @@ function attachTextPuzzleEvents(puzzle) {
       const pending = loadTextPuzzleNumber(id, "PendingClear");
       removeTextPuzzleNumber(id, "PendingClear");
       if (pending >= total) {
-        if (id === 2) setPuzzle2SecondQuestionUrl(false);
+        if (id === 2) setPuzzle2SecondQuestionUrl();
         removeTextPuzzleNumber(id, "Progress");
         clearTask(id);
       } else {
-        if (id === 2) setPuzzle2SecondQuestionUrl(pending === 1);
+        if (id === 2) setPuzzle2SecondQuestionUrl();
         renderTask(id);
       }
     });
