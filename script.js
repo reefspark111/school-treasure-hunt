@@ -3,7 +3,7 @@
  * ・謎解き4問（No.1は全3問のカタカナ選択式小問セット、No.2～4は答え入力）
  * ・ミニゲーム3問（石取りゲーム、ドミネアリング、未解明の盤面）
  * ・進捗は localStorage に保存（同じ端末・同じブラウザのみ）
- * 　　　　謎解き4の答えは177
+ * 　　　　謎解き4の答えは177行目
  */
 
 const STORAGE_KEY = "schoolTreasureProgress_v2";
@@ -175,7 +175,7 @@ const PUZZLES = [
       {
         question: "正しい答えを入力せよ",
         answers: ["meidaifu"],
-        hint: "ズルをしよう"
+        hint: "ズルをしよう　html Scriptjs."
       }
     ]
   }
@@ -457,7 +457,7 @@ function renderStartGuidance() {
        
         <li>
           <strong>難易度について</strong>
-         　 <p>かなり難易度を高めにしています。友達と協力して挑む、検索を使用するなどを推奨します。</p>
+          <p>かなり難易度を高めにしています。友達と協力して挑む、検索を使用するなどを推奨します</p>
         </li>
         <li>
           <strong>常識を持って</strong>
