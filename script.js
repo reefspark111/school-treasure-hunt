@@ -3,6 +3,7 @@
  * ・謎解き4問（No.1は全3問のカタカナ選択式小問セット、No.2～4は答え入力）
  * ・ミニゲーム3問（石取りゲーム、ドミネアリング、未解明の盤面）
  * ・進捗は localStorage に保存（同じ端末・同じブラウザのみ）
+ * 　　　　謎解き4の答えは177
  */
 
 const STORAGE_KEY = "schoolTreasureProgress_v2";
@@ -447,32 +448,22 @@ function renderStartGuidance() {
     ${renderTopbar()}
     <section class="welcome-page" aria-labelledby="welcome-title">
       <p class="welcome-eyebrow">BEFORE YOU START</p>
-      <h1 id="welcome-title">宝探しに挑戦する前に</h1>
-      <p class="welcome-lead">この宝探しには、謎解きやミニゲームなど、全部で7つの難題が用意されています。</p>
-      <p class="welcome-description">簡単には解けない問題もあるかもしれません。しかし、すぐに答えを諦めず、よく観察し、自分なりに考えてみましょう。</p>
+    
+      
+     
 
       <h2>参加するうえでの心構え</h2>
       <ol class="welcome-rules">
+       
         <li>
-          <strong>よく考え、よく観察すること</strong>
-          <p>何気ない場所や画面の中にも、思いがけない手掛かりが隠れているかもしれません。</p>
+          <strong>難易度について</strong>
+         　 <p>かなり難易度を高めにしています。友達と協力して挑む、検索を使用するなどを推奨します。</p>
         </li>
         <li>
-          <strong>ヒントを活用すること</strong>
-          <p>どうしても分からないときは、ヒントを参考にしてみましょう。</p>
+          <strong>常識を持って</strong>
+          <p>非常識な場所に宝は隠していないので常識的な探索をしよう</p>
         </li>
-        <li>
-          <strong>安全に行動すること</strong>
-          <p>校内を移動するときは走らず、授業やほかの活動の妨げにならないようにしましょう。</p>
-        </li>
-        <li>
-          <strong>学校のものを大切にすること</strong>
-          <p>立入禁止の場所には入らず、掲示物や備品を勝手に動かさないでください。</p>
-        </li>
-        <li>
-          <strong>最後まで楽しむこと</strong>
-          <p>難しい問題も、解けたときの達成感を楽しみながら挑戦しましょう。</p>
-        </li>
+       
       </ol>
 
       <div class="welcome-footer">
