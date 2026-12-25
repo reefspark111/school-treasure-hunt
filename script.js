@@ -145,7 +145,7 @@ const PUZZLES = [
       {
         question: "正しい答えを入力せよ",
         answers: ["meidaifu"],
-        hint: "ズルをしよう"
+        hint: "ズルをしよう 追記　謎解き2-3とは違うよ"
       }
     ]
   }
