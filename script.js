@@ -24,7 +24,7 @@ const TEXT_PUZZLE_IDS = Object.keys(TEXT_PUZZLE_VERSIONS).map(Number);
 const HINT_RECORD_KEY = "schoolTreasureHintRecord_v1";
 // 謎解き1～3の正解判定API。Cloudflare Workerを公開した後、発行されたURLに置き換えてください。
 // 例：https://treasure-answer-checker.<your-subdomain>.workers.dev/check
-const ANSWER_CHECK_API_URL = "";
+const ANSWER_CHECK_API_URL = "https://treasure-answer-checker.yu912mo.workers.dev/check";
 const app = document.getElementById("app");
 
 // ===== 全データの初期化（この更新版を最初に開いたときだけ実行） =====
