@@ -398,6 +398,81 @@ h1 {
 }
 .all-done h2 { margin: 0; font-size: 1.1rem; }
 
+/* 初回アクセス時に表示する心構え・スタート画面 */
+.welcome-page {
+  margin-top: 12px;
+  padding: clamp(18px, 5vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.welcome-eyebrow {
+  margin: 0 0 10px;
+  color: var(--blue-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.welcome-page h1 {
+  margin: 0 0 16px;
+  color: var(--navy);
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  line-height: 1.4;
+}
+.welcome-lead {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.8;
+}
+.welcome-description {
+  margin: 0;
+  color: #536174;
+  font-size: 0.9rem;
+  line-height: 1.85;
+}
+.welcome-page h2 {
+  margin: 26px 0 12px;
+  color: var(--navy);
+  font-size: 1.08rem;
+}
+.welcome-rules {
+  margin: 0;
+  padding-left: 1.45rem;
+}
+.welcome-rules li {
+  padding: 0 0 13px 4px;
+  color: var(--ink);
+  line-height: 1.75;
+}
+.welcome-rules li:last-child { padding-bottom: 0; }
+.welcome-rules li::marker {
+  color: var(--blue-dark);
+  font-weight: 800;
+}
+.welcome-rules strong {
+  display: block;
+  color: var(--navy);
+  font-size: 0.92rem;
+}
+.welcome-rules p {
+  margin: 3px 0 0;
+  color: #596879;
+  font-size: 0.85rem;
+}
+.welcome-footer {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.welcome-footer p {
+  margin: 0 0 10px;
+  color: var(--navy);
+  font-weight: 700;
+}
+
 /* 全7課題をクリアした後に表示する専用ページ */
 .clear-page {
   margin-top: 18px;

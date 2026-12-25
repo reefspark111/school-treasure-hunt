@@ -1,7 +1,8 @@
 /*
  * 学校宝探しサイト
  * ・謎解き4問（No.1は全3問のカタカナ選択式小問セット、No.2～4は答え入力）
- * ・謎解き4の答えは138行目
+ * ・ミニゲーム3問（石取りゲーム、ドミネアリング、未解明の盤面）
+ * ・進捗は localStorage に保存（同じ端末・同じブラウザのみ）
  */
 
 const STORAGE_KEY = "schoolTreasureProgress_v2";
@@ -25,6 +26,43 @@ const HINT_RECORD_KEY = "schoolTreasureHintRecord_v1";
 // 例：https://treasure-answer-checker.<your-subdomain>.workers.dev/check
 const ANSWER_CHECK_API_URL = "https://treasure-answer-checker.yu912mo.workers.dev/check";
 const app = document.getElementById("app");
+
+// 初回アクセス時にだけ表示する「始める前の心構え」画面。
+const START_GUIDANCE_KEY = "schoolTreasureStartGuidanceSeen_v1";
+let startGuidanceAcceptedInMemory = false;
+
+function hasSeenStartGuidance() {
+  if (startGuidanceAcceptedInMemory) return true;
+  try {
+    return localStorage.getItem(START_GUIDANCE_KEY) === "done";
+  } catch (error) {
+    return false;
+  }
+}
+
+function startTreasureHunt() {
+  startGuidanceAcceptedInMemory = true;
+  try {
+    localStorage.setItem(START_GUIDANCE_KEY, "done");
+  } catch (error) {
+    console.warn("開始確認を保存できませんでした。このタブを開いている間は続行できます。", error);
+  }
+
+  currentTaskId = null;
+  isClearPage = false;
+  try {
+    history.replaceState({ task: null }, "", location.pathname + location.search);
+  } catch (error) {
+    console.warn("開始時の画面履歴を設定できませんでした。", error);
+  }
+
+  window.scrollTo(0, 0);
+  if (allTasksCleared()) {
+    openClearPage();
+  } else {
+    render();
+  }
+}
 
 // ===== 全データの初期化（この更新版を最初に開いたときだけ実行） =====
 // 石取りゲーム・ドミネアリング・未解明の盤面・謎解きの進捗やヒント記録など、
@@ -136,7 +174,7 @@ const PUZZLES = [
       {
         question: "正しい答えを入力せよ",
         answers: ["meidaifu"],
-        hint: "ズルをしよう　Script.js"
+        hint: "ズルをしよう"
       }
     ]
   }
@@ -393,13 +431,57 @@ function getTask(id) {
 }
 
 function render() {
-  if (isClearPage && allTasksCleared()) {
+  if (!hasSeenStartGuidance()) {
+    renderStartGuidance();
+  } else if (isClearPage && allTasksCleared()) {
     renderClearPage();
   } else if (currentTaskId === null) {
     renderHome();
   } else {
     renderTask(currentTaskId);
   }
+}
+
+function renderStartGuidance() {
+  app.innerHTML = `
+    ${renderTopbar()}
+    <section class="welcome-page" aria-labelledby="welcome-title">
+      <p class="welcome-eyebrow">BEFORE YOU START</p>
+      <h1 id="welcome-title">宝探しに挑戦する前に</h1>
+      <p class="welcome-lead">この宝探しには、謎解きやミニゲームなど、全部で7つの難題が用意されています。</p>
+      <p class="welcome-description">簡単には解けない問題もあるかもしれません。しかし、すぐに答えを諦めず、よく観察し、自分なりに考えてみましょう。</p>
+
+      <h2>参加するうえでの心構え</h2>
+      <ol class="welcome-rules">
+        <li>
+          <strong>よく考え、よく観察すること</strong>
+          <p>何気ない場所や画面の中にも、思いがけない手掛かりが隠れているかもしれません。</p>
+        </li>
+        <li>
+          <strong>ヒントを活用すること</strong>
+          <p>どうしても分からないときは、ヒントを参考にしてみましょう。</p>
+        </li>
+        <li>
+          <strong>安全に行動すること</strong>
+          <p>校内を移動するときは走らず、授業やほかの活動の妨げにならないようにしましょう。</p>
+        </li>
+        <li>
+          <strong>学校のものを大切にすること</strong>
+          <p>立入禁止の場所には入らず、掲示物や備品を勝手に動かさないでください。</p>
+        </li>
+        <li>
+          <strong>最後まで楽しむこと</strong>
+          <p>難しい問題も、解けたときの達成感を楽しみながら挑戦しましょう。</p>
+        </li>
+      </ol>
+
+      <div class="welcome-footer">
+        <p>準備はできましたか？</p>
+        <button class="primary-button full-button" id="start-treasure-hunt" type="button">宝探しを始める</button>
+      </div>
+    </section>`;
+
+  document.getElementById("start-treasure-hunt").addEventListener("click", startTreasureHunt);
 }
 
 function renderTopbar() {
