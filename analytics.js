@@ -6,7 +6,7 @@
  * 空欄の間は外部通信を行わず、サイトの通常機能にも影響しません。
  */
 (() => {
-  const GOATCOUNTER_ENDPOINT = "";
+  const GOATCOUNTER_ENDPOINT = "https://reefspark111.goatcounter.com/count";
   const CLEAR_RECORDED_KEY = "schoolTreasureAnalyticsAllClear_v1";
 
   let clearEventPending = false;
