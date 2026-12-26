@@ -3,7 +3,7 @@
  * ・謎解き4問（No.1は全3問のカタカナ選択式小問セット、No.2～4は答え入力）
  * ・ミニゲーム3問（石取りゲーム、ドミネアリング、未解明の盤面）
  * ・進捗は localStorage に保存（同じ端末・同じブラウザのみ）
- * 　　　　謎解き4の答えは177行目
+ * 　　　　謎解き4の答えは183行目
  */
 
 const STORAGE_KEY = "schoolTreasureProgress_v2";
@@ -17,7 +17,7 @@ const PUZZLE1_CONTENT_VERSION = "2026-12-22-v5"; // No.1の問題・ヒント・
 const PUZZLE1_VISUAL_UPDATE_KEY = "schoolTreasurePuzzle1VisualQuestionUpdate_v1";
 // 答え入力式の謎解き（No.2～4）。問題内容を変更したら、該当番号の値を v2, v3... と更新します。
 const TEXT_PUZZLE_VERSIONS = {
-  2: "2026-12-25-v4", // 第3問の問題文・答え・ヒントを変更したため、謎解き2だけ再挑戦にします。
+  2: "2026-12-26-v5", // 謎解き2の出題順を3→1→2に変更したため、謎解き2だけ再挑戦にします。
   3: "2026-12-25-v2", // 謎解き3を画像問題2問＋ソーラーパネルの問題に変更。
   4: "2026-12-25-v2" // 謎解き4を1問の隠し問題に変更。
 };
@@ -132,17 +132,23 @@ const PUZZLES = [
     title: "謎解き 2",
     subQuestions: [
       {
+        // 表示順は旧第3問。Worker側では従来どおり questionNumber: 3 として判定します。
+        serverQuestionNumber: 3,
+        question: "答えを入力せよ",
+        hint: "なにも隠れてない"
+      },
+      {
+        // 表示順は旧第1問。Worker側では従来どおり questionNumber: 1 として判定します。
+        serverQuestionNumber: 1,
         question: "このページのどこかに答えが隠れています。",
         hiddenCenterText: "たから", // 白文字でページの真ん中に表示されます。
         hint: "今も堂々と表示されているのにあなたが気づけていないだけです"
       },
       {
+        // 表示順は旧第2問。Worker側では従来どおり questionNumber: 2 として判定します。
+        serverQuestionNumber: 2,
         question: "このページのどこかに答えが隠れています。",
         hint: "ハイフンで区切られた部分の最後に注目してみよう スマホでやってる方へ　おそらくあるものが省略されてみえなくなってます"
-      },
-      {
-        question: "答えを入力せよ",
-        hint: "なにも隠れてない"
       }
     ]
   },
@@ -366,7 +372,7 @@ function allTasksCleared() {
 function openClearPage() {
   if (!allTasksCleared()) return;
   currentTaskId = null;
-  setPuzzle2SecondQuestionUrl();
+  setPuzzle2ClueUrl();
   isClearPage = true;
   try {
     history.pushState({ clear: true }, "", `${location.pathname}${location.search}#clear`);
@@ -580,7 +586,7 @@ function openTask(id) {
   try {
     // 課題を切り替えるときは古い検索文字列を引き継がず、謎解き2の第2問だけに付けます。
     const showClue = id === 2
-      && loadTextPuzzleNumber(2, "Progress") === 1
+      && loadTextPuzzleNumber(2, "Progress") === 2
       && loadTextPuzzleNumber(2, "PendingClear") === 0;
     const query = showClue ? "?2kome-kotae-sekai" : "";
     history.pushState({ task: id }, "", location.pathname + query + "#task-" + id);
@@ -591,13 +597,13 @@ function openTask(id) {
   render();
 }
 
-// 謎解き2の第2問を表示している間だけ、URLに答えの手掛かりを含めます。
+// 謎解き2の第3問（旧第2問）を表示している間だけ、URLに答えの手掛かりを含めます。
 // 履歴stateの有無ではなく、保存された小問の進行状況から表示状態を判断します。
-function setPuzzle2SecondQuestionUrl() {
+function setPuzzle2ClueUrl() {
   const clue = "?2kome-kotae-sekai";
   try {
     if (currentTaskId === 2) {
-      const showClue = loadTextPuzzleNumber(2, "Progress") === 1
+      const showClue = loadTextPuzzleNumber(2, "Progress") === 2
         && loadTextPuzzleNumber(2, "PendingClear") === 0;
       const query = showClue ? clue : "";
       const nextState = history.state && typeof history.state === "object"
@@ -662,7 +668,7 @@ function renderTask(id) {
     return;
   }
 
-  setPuzzle2SecondQuestionUrl();
+  setPuzzle2ClueUrl();
   const done = isCleared(id);
   const isPuzzle = task.kind === "puzzle";
   const badge = isPuzzle ? "謎解き" : "ミニゲーム";
@@ -803,11 +809,11 @@ function attachTextPuzzleEvents(puzzle) {
       const pending = loadTextPuzzleNumber(id, "PendingClear");
       removeTextPuzzleNumber(id, "PendingClear");
       if (pending >= total) {
-        if (id === 2) setPuzzle2SecondQuestionUrl();
+        if (id === 2) setPuzzle2ClueUrl();
         removeTextPuzzleNumber(id, "Progress");
         clearTask(id);
       } else {
-        if (id === 2) setPuzzle2SecondQuestionUrl();
+        if (id === 2) setPuzzle2ClueUrl();
         renderTask(id);
       }
     });
@@ -838,7 +844,7 @@ function attachTextPuzzleEvents(puzzle) {
       // 謎解き2・3は正解をJavaScriptに置かず、Worker側で判定します。
       const accepted = id === 4
         ? current.answers.some(correct => normalizeAnswer(correct) === answer)
-        : await checkServerAnswer(id, step + 1, answer);
+        : await checkServerAnswer(id, current.serverQuestionNumber || step + 1, answer);
 
       if (!accepted) {
         feedback.textContent = "もう一度考えてみよう";
@@ -1350,7 +1356,7 @@ try {
     history.replaceState(state, "", `${location.pathname}${query}#clear`);
   } else if (currentTaskId !== null) {
     const showClue = currentTaskId === 2
-      && loadTextPuzzleNumber(2, "Progress") === 1
+      && loadTextPuzzleNumber(2, "Progress") === 2
       && loadTextPuzzleNumber(2, "PendingClear") === 0;
     const query = showClue ? clue : (location.search === clue ? "" : location.search);
     const state = history.state && typeof history.state === "object"
