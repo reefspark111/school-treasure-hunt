@@ -837,43 +837,37 @@ h1 {
 }
 .mystery-status.is-win { border-color: #a9c4e8; background: #edf3ff; }
 .mystery-status.is-loss { border-color: #d9c6c8; background: #faf6f6; color: #7a343a; }
-.mystery-board {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-  width: min(100%, 460px);
-  margin: 0 auto;
+.mystery-input-form { margin-top: 14px; }
+.mystery-input-form label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 650;
 }
-.mystery-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.mystery-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+}
+.mystery-coordinate-input {
+  width: 100%;
   min-width: 0;
-  min-height: 0;
-  aspect-ratio: 1 / 1;
-  padding: 2px;
+  min-height: 46px;
+  padding: 10px 12px;
   border: 1px solid #aebed3;
   border-radius: 4px;
-  font: inherit;
-  font-size: clamp(0.55rem, 1.8vw, 0.76rem);
-  font-weight: 750;
-  letter-spacing: 0.02em;
-}
-.mystery-cell.is-active {
-  background: #edf3ff;
+  background: #fff;
   color: var(--navy);
-  cursor: pointer;
-  touch-action: manipulation;
+  font: inherit;
+  font-size: 1rem;
+  text-transform: uppercase;
 }
-.mystery-cell.is-active:active { background: #dce8ff; }
-.mystery-cell.is-empty {
-  border-style: dashed;
-  border-color: #d5dce6;
-  background: #f5f7fa;
-  color: #9aa6b5;
+.mystery-coordinate-input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
-.mystery-cell:disabled { opacity: 1; cursor: default; }
-.mystery-cell:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .mystery-actions { margin-top: 14px; }
 .mystery-turn-message {
   margin: 0;
@@ -888,8 +882,6 @@ h1 {
 }
 @media (max-width: 560px) {
   .mystery-settings { grid-template-columns: 1fr; gap: 12px; }
-  .mystery-board { gap: 4px; width: 100%; }
-  .mystery-cell { min-height: 0; padding: 1px; font-size: clamp(0.5rem, 2.1vw, 0.68rem); }
   .mystery-status { font-size: 0.84rem; }
 }
 
