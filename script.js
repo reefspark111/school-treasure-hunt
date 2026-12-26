@@ -545,6 +545,11 @@ function renderHome() {
 }
 
 function renderClearPage() {
+  // クリア画面を初めて表示したときだけ、匿名の完了イベントを送信します。
+  if (window.schoolTreasureAnalytics && typeof window.schoolTreasureAnalytics.recordAllClear === "function") {
+    window.schoolTreasureAnalytics.recordAllClear();
+  }
+
   app.innerHTML = `
     ${renderTopbar()}
     <section class="clear-page" aria-labelledby="clear-page-title">
