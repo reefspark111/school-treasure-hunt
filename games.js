@@ -878,7 +878,7 @@ window.MINI_GAMES.game8 = {
   render: function () {
     return `
       <section class="mystery-game" aria-label="未解明の盤面">
-        <p class="mystery-intro">盤面に起こる変化を見極めながら、最後まで進めてください。</p>
+        <p class="mystery-intro">A1〜F6の形式で座標を入力してください。</p>
 
         <div class="mystery-settings">
           <div class="nim-setting-group">
@@ -902,7 +902,6 @@ window.MINI_GAMES.game8 = {
           <span>盤面番号 08</span>
         </div>
         <div class="mystery-status" role="status" aria-live="polite">モードと順番を選び、対局を始めてください。</div>
-        <div class="mystery-board" role="group" aria-label="6行6列の未解明の盤面"></div>
         <div class="mystery-actions">
           <button class="primary-button full-button" type="button" data-mystery-action="start">対局を始める</button>
         </div>
@@ -1137,21 +1136,6 @@ window.MINI_GAMES.game8 = {
       return `${COLUMN_NAMES[col]}${row + 1}`;
     }
 
-    function renderBoard() {
-      const board = root.querySelector(".mystery-board");
-      if (!board) return;
-
-      board.innerHTML = Array.from({ length: CELL_COUNT }, (_, index) => {
-        const active = (mask & bitAt(index)) !== 0n;
-        const label = coordinate(index);
-        if (!active) {
-          return `<div class="mystery-cell is-empty" aria-label="${label} 消去済み" aria-disabled="true"><span>${label}</span></div>`;
-        }
-        const disabled = phase !== "playing" || turn !== "player";
-        return `<button class="mystery-cell is-active" type="button" data-mystery-cell="${index}" aria-label="${label}" ${disabled ? "disabled" : ""}><span>${label}</span></button>`;
-      }).join("");
-    }
-
     function render() {
       if (!root.isConnected) return;
 
@@ -1183,10 +1167,27 @@ window.MINI_GAMES.game8 = {
         } else if (turn === "computer") {
           actions.innerHTML = `<p class="mystery-turn-message">コンピューターが操作しています。</p>`;
         } else {
-          actions.innerHTML = `<p class="mystery-turn-message">あなたの番です。残っているマスを1つ選んでください。</p>`;
+          actions.innerHTML = `
+            <form class="mystery-input-form" data-mystery-coordinate-form>
+              <label for="mystery-coordinate-input">あなたの番です。座標を入力してください。</label>
+              <div class="mystery-input-row">
+                <input
+                  class="mystery-coordinate-input"
+                  id="mystery-coordinate-input"
+                  name="coordinate"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  placeholder="A1"
+                  aria-label="入力するマスの座標"
+                >
+                <button class="primary-button" type="submit">入力</button>
+              </div>
+            </form>`;
         }
       }
-      renderBoard();
     }
 
     function finishRound(winner) {
@@ -1261,10 +1262,45 @@ window.MINI_GAMES.game8 = {
       render();
     }
 
+    function finishInvalidMove() {
+      if (phase !== "playing" || turn !== "player") return;
+      if (computerTimer) window.clearTimeout(computerTimer);
+      phase = "finished";
+      turn = null;
+      result = "computer";
+      statusMessage = "無効な手です、敗北しました";
+      render();
+    }
+
+    function handlePlayerCoordinate(value) {
+      if (phase !== "playing" || turn !== "player") return;
+
+      const match = String(value).trim().toUpperCase().match(/^([A-F])([1-6])$/);
+      if (!match) {
+        finishInvalidMove();
+        return;
+      }
+
+      const col = COLUMN_NAMES.indexOf(match[1]);
+      const row = Number(match[2]) - 1;
+      const index = row * COLS + col;
+
+      // すでに消去されたマスを入力した場合も、その場で敗北とします。
+      if ((mask & bitAt(index)) === 0n) {
+        finishInvalidMove();
+        return;
+      }
+
+      handlePlayerMove(index);
+    }
+
     function handlePlayerMove(index) {
       if (phase !== "playing" || turn !== "player") return;
       if (!Number.isInteger(index) || index < 0 || index >= CELL_COUNT) return;
-      if ((mask & bitAt(index)) === 0n) return;
+      if ((mask & bitAt(index)) === 0n) {
+        finishInvalidMove();
+        return;
+      }
 
       mask = nextPosition(mask, index);
       if (mask === 0n) {
@@ -1273,6 +1309,14 @@ window.MINI_GAMES.game8 = {
       }
       runComputerTurn();
     }
+
+    root.addEventListener("submit", event => {
+      const form = event.target.closest("form[data-mystery-coordinate-form]");
+      if (!form || !root.contains(form)) return;
+      event.preventDefault();
+      const input = form.querySelector('input[name="coordinate"]');
+      handlePlayerCoordinate(input ? input.value : "");
+    });
 
     root.addEventListener("click", event => {
       const actionButton = event.target.closest("button[data-mystery-action]");
@@ -1292,10 +1336,6 @@ window.MINI_GAMES.game8 = {
         return;
       }
 
-      const cellButton = event.target.closest("button[data-mystery-cell]");
-      if (cellButton && root.contains(cellButton) && !cellButton.disabled) {
-        handlePlayerMove(Number(cellButton.dataset.mysteryCell));
-      }
     });
 
     render();
