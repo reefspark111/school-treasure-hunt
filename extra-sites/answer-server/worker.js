@@ -38,7 +38,16 @@ export default {
     }
 
     if (request.method === "OPTIONS") {
-      return jsonResponse({}, 204, origin);
+      const headers = {
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin"
+      };
+      if (origin && ALLOWED_ORIGINS.has(origin)) {
+        headers["Access-Control-Allow-Origin"] = origin;
+      }
+      return new Response(null, { status: 204, headers });
     }
 
     const url = new URL(request.url);
