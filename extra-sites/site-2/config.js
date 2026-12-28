@@ -7,7 +7,7 @@ window.SITE_CONFIG = {
   questionText: "ここに問題文を入力してください。",
   questionImage: "images/question.webp",
   questionImageAlt: "問題画像",
-  answerApiUrl: "https://YOUR-WORKER-NAME.workers.dev/check",
+  answerApiUrl: "https://super-term-5050.yu912mo.workers.dev/check",
   incorrectMessage: "答えが違うようです。もう一度考えてみよう。",
   successHeading: "正解",
   successImage: "images/success.webp",
