@@ -104,6 +104,9 @@
       }
 
       if (result.correct) {
+        if (window.siteTreasureAnalytics && typeof window.siteTreasureAnalytics.recordCorrectOnce === "function") {
+          window.siteTreasureAnalytics.recordCorrectOnce();
+        }
         questionView.hidden = true;
         successView.hidden = false;
         window.scrollTo({ top: 0, behavior: "instant" });
