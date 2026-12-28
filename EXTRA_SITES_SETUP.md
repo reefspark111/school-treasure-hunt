@@ -54,3 +54,28 @@ Workerは `https://reefspark111.github.io` からのアクセスを許可して�
 - サイト4: https://reefspark111.github.io/school-treasure-hunt/extra-sites/site-4/
 
 サイト4は回答フォームを使わず、「あなたズルしてますね!」というメッセージだけを同じデザインで表示します。
+
+
+## アクセス数・正解人数の集計（GoatCounter）
+
+追加4ページにGoatCounterを設定しています。集計先は既存の `https://reefspark111.goatcounter.com/` です。
+
+GoatCounterの管理画面のPages（Filter paths）で、次のページパス・イベント名を検索してください。
+
+| 確認したい数 | 検索するパス／イベント名 |
+|---|---|
+| サイト4に到達したブラウザ数の目安 | `site-4-reached` |
+| サイト1で正解したブラウザ数の目安 | `site-1-correct` |
+| サイト2で正解したブラウザ数の目安 | `site-2-correct` |
+| サイト3で正解したブラウザ数の目安 | `site-3-correct` |
+
+通常のページ訪問も、次のパスで記録されます。
+
+- `/extra-sites/site-1/`
+- `/extra-sites/site-2/`
+- `/extra-sites/site-3/`
+- `/extra-sites/site-4/`
+
+各イベントは同じブラウザからは初回だけ送信するよう、ブラウザ内にイベント別の記録フラグを保存します。名前、入力した答え、メールアドレスなどは解析に送信しません。
+
+この数は厳密な実人数ではなく、ブラウザ単位の目安です。同じ端末を複数人で使うと1人分にまとまる場合があり、別端末やブラウザを使ったり、サイトデータを消去したりすると複数回として数えられる場合があります。
