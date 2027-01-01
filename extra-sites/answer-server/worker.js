@@ -79,7 +79,12 @@ export default {
       return jsonResponse({ error: "answer_not_configured" }, 503, origin);
     }
 
-    const correct = normalizeAnswer(answer) === normalizeAnswer(correctAnswer);
+    // Secret values may contain multiple accepted answers separated by "|".
+    const acceptedAnswers = correctAnswer
+      .split("|")
+      .map(normalizeAnswer)
+      .filter(Boolean);
+    const correct = acceptedAnswers.includes(normalizeAnswer(answer));
     return jsonResponse({ correct }, 200, origin);
   }
 };
